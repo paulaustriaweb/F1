@@ -11,7 +11,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs --serve",
-    "test": "node tests/track.mjs && node tests/physics.mjs && node tests/saves.mjs",
+    "test": "node tests/track.mjs && node tests/physics.mjs && node tests/saves.mjs && node tests/steering.mjs check",
     "soak": "node tests/soak.mjs",
     "app": "npm run build && electron .",
     "icon": "electron scripts/icon.cjs",
