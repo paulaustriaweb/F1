@@ -1,0 +1,17 @@
+// Draws the app icon and writes app/icon.ico (16 to 256 px). Run: npx electron scripts/icon.cjs
+const { app, BrowserWindow } = require('electron'), fs = require('fs'), path = require('path'); app.setPath('userData', path.join(app.getPath('temp'), 'apex-icon-' + process.pid));
+const draw = `(n) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.scale(n / 256, n / 256); const small = n <= 32, box = (x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }, poly = (p, f) => { g.fillStyle = f; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+  const pink = '#ff0a6c', ink = '#0b0c10', white = '#f7f7f4'; box(0, 0, 256, 256, small ? 40 : 52, ink); g.save(); g.beginPath(); g.roundRect(0, 0, 256, 256, small ? 40 : 52); g.clip();
+  g.translate(128, 128); g.rotate(Math.PI / 4); // a corner seen from above: road, kerb and the car on the apex
+  g.fillStyle = pink; g.fillRect(-200, 74, 400, 200); if (!small) for (let i = -5; i < 6; i++) { g.fillStyle = i & 1 ? white : pink; g.fillRect(i * 36, 62, 36, 14); }
+  g.rotate(Math.PI / 2); g.translate(small ? -4 : -8, 0); const k = small ? 1.16 : 1.02; g.scale(k, k); g.translate(0, small ? 0 : 0);
+  const w = small ? 30 : 25; for (const [x, y, l] of [[-48, -52, 44], [48, -52, 44], [-48, 62, 50], [48, 62, 50]]) box(x - w / 2, y - l / 2, w, l, 8, '#8d93a1'); if (!small) { g.strokeStyle = '#8d93a1'; g.lineWidth = 5; for (const [y, b] of [[-52, -40], [62, 50]]) { g.beginPath(); g.moveTo(-40, y); g.lineTo(0, b); g.lineTo(40, y); g.stroke(); } }
+  box(-50, -106, 100, small ? 22 : 17, 5, white); box(-42, 90, 84, small ? 24 : 19, 5, white); poly([[-7, -100], [7, -100], [14, -40], [34, -12], [32, 40], [16, 96], [-16, 96], [-32, 40], [-34, -12], [-14, -40]], white); box(-11, -22, 22, 38, 11, ink); if (!small) { box(-8, -8, 16, 16, 8, pink); box(-3, 24, 6, 62, 3, pink); }
+  g.restore(); return n > 64 ? c.toDataURL('image/png') : [...g.getImageData(0, 0, n, n).data]; }`;
+app.whenReady().then(async () => {
+  const w = new BrowserWindow({ show: false }); await w.loadURL('about:blank'); const img = [];
+  for (const n of [16, 24, 32, 48, 64, 128, 256]) { const r = await w.webContents.executeJavaScript(`(${draw})(${n})`); if (typeof r === 'string') { const b = Buffer.from(r.split(',')[1], 'base64'); if (n === 256) fs.writeFileSync(path.join(__dirname, '../app/icon.png'), b); img.push([n, b]); continue; }
+    const mask = Math.ceil(n / 32) * 4 * n, b = Buffer.alloc(40 + n * n * 4 + mask); b.writeUInt32LE(40, 0); b.writeInt32LE(n, 4); b.writeInt32LE(n * 2, 8); b.writeUInt16LE(1, 12); b.writeUInt16LE(32, 14); b.writeUInt32LE(n * n * 4 + mask, 20); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const s = (y * n + x) * 4, d = 40 + ((n - 1 - y) * n + x) * 4; b[d] = r[s + 2]; b[d + 1] = r[s + 1]; b[d + 2] = r[s]; b[d + 3] = r[s + 3]; } img.push([n, b]); }
+  const h = Buffer.alloc(6 + 16 * img.length); h.writeUInt16LE(1, 2); h.writeUInt16LE(img.length, 4); let off = h.length; img.forEach(([n, b], i) => { const p = 6 + i * 16; h[p] = h[p + 1] = n & 255; h.writeUInt16LE(1, p + 4); h.writeUInt16LE(32, p + 6); h.writeUInt32LE(b.length, p + 8); h.writeUInt32LE(off, p + 12); off += b.length; });
+  fs.writeFileSync(path.join(__dirname, '../app/icon.ico'), Buffer.concat([h, ...img.map(x => x[1])])); console.log('icon', off, 'bytes'); app.quit();
+}).catch(e => { console.error(e); app.exit(1); });

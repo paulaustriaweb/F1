@@ -1,0 +1,92 @@
+{
+  "name": "apex-26",
+  "productName": "APEX 26",
+  "version": "1.0.0",
+  "description": "APEX 26, an offline Grand Prix racing game",
+  "author": "APEX 26",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "main": "app/main.cjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --serve",
+    "test": "node tests/track.mjs && node tests/physics.mjs && node tests/saves.mjs",
+    "soak": "node tests/soak.mjs",
+    "app": "npm run build && electron .",
+    "icon": "electron scripts/icon.cjs",
+    "dist:win": "npm run build && electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "@fontsource/saira-condensed": "^5.3.1",
+    "@fontsource/saira-semi-condensed": "^5.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "build": {
+    "appId": "games.apex26.app",
+    "productName": "APEX 26",
+    "copyright": "APEX 26. Track data: TUM FTM, LGPL-3.0",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "app/**",
+      "dist/index.html",
+      "package.json",
+      "!**/node_modules/**"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "npmRebuild": false,
+    "extraFiles": [
+      {
+        "from": "CREDITS.md",
+        "to": "licences/CREDITS.md"
+      },
+      {
+        "from": "data-raw",
+        "to": "licences/track-data"
+      },
+      {
+        "from": "scripts/build-tracks.mjs",
+        "to": "licences/track-data/build-tracks.mjs"
+      },
+      {
+        "from": "node_modules/three/LICENSE",
+        "to": "licences/three.js.txt"
+      },
+      {
+        "from": "node_modules/@fontsource/saira-condensed/LICENSE",
+        "to": "licences/Saira fonts.txt"
+      }
+    ],
+    "win": {
+      "icon": "app/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "APEX 26",
+      "artifactName": "APEX 26 Setup.${ext}",
+      "uninstallDisplayName": "APEX 26",
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
+    },
+    "compression": "normal"
+  }
+}

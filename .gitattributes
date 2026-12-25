@@ -1,0 +1,2 @@
+# Same line endings everywhere, so every build gives the same file
+* text=auto eol=lf
